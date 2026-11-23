@@ -1,30 +1,54 @@
 package com.example.chitieu.data.local.dao
 
-import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
-import androidx.room.Update
+import android.database.Cursor
+import com.example.chitieu.data.local.AppDatabase
 import com.example.chitieu.data.local.entity.CategoryEntity
-import kotlinx.coroutines.flow.Flow
+import com.example.chitieu.data.local.entity.TransactionType
 
-@Dao
-interface CategoryDao {
-    @Query("SELECT * FROM categories ORDER BY rowid")
-    fun observeAll(): Flow<List<CategoryEntity>>
+class CategoryDao(private val database: AppDatabase) {
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(category: CategoryEntity)
+    fun getAll(): List<CategoryEntity> {
+        val sql = "SELECT id, name, type, iconName, colorHex, isDefault FROM categories ORDER BY rowid"
+        return database.readableDatabase.rawQuery(sql, null).use { c ->
+            val result = ArrayList<CategoryEntity>()
+            while (c.moveToNext()) result.add(c.toCategory())
+            result
+        }
+    }
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertAll(categories: List<CategoryEntity>)
+    fun insert(category: CategoryEntity) {
+        database.writableDatabase.execSQL(
+            "INSERT OR IGNORE INTO categories (id, name, type, iconName, colorHex, isDefault) VALUES (?, ?, ?, ?, ?, ?)",
+            arrayOf<Any?>(
+                category.id, category.name, category.type.name,
+                category.iconName, category.colorHex, if (category.isDefault) 1 else 0
+            )
+        )
+        database.notifyChanged()
+    }
 
-    @Update
-    suspend fun update(category: CategoryEntity)
+    fun update(category: CategoryEntity) {
+        database.writableDatabase.execSQL(
+            "UPDATE categories SET name = ?, type = ?, iconName = ?, colorHex = ?, isDefault = ? WHERE id = ?",
+            arrayOf<Any?>(
+                category.name, category.type.name, category.iconName,
+                category.colorHex, if (category.isDefault) 1 else 0, category.id
+            )
+        )
+        database.notifyChanged()
+    }
 
-    @Query("DELETE FROM categories WHERE id = :id")
-    suspend fun deleteById(id: String)
+    fun deleteById(id: String) {
+        database.writableDatabase.execSQL("DELETE FROM categories WHERE id = ?", arrayOf<Any?>(id))
+        database.notifyChanged()
+    }
 
-    @Query("DELETE FROM categories")
-    suspend fun deleteAll()
+    private fun Cursor.toCategory() = CategoryEntity(
+        id = getString(0),
+        name = getString(1),
+        type = TransactionType.valueOf(getString(2)),
+        iconName = getString(3),
+        colorHex = getString(4),
+        isDefault = getInt(5) == 1
+    )
 }

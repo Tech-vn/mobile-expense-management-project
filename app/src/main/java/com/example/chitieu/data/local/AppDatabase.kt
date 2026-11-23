@@ -1,54 +1,66 @@
 package com.example.chitieu.data.local
 
 import android.content.Context
-import androidx.room.Database
-import androidx.room.Room
-import androidx.room.RoomDatabase
-import androidx.room.TypeConverters
-import com.example.chitieu.data.local.dao.BudgetDao
-import com.example.chitieu.data.local.dao.CategoryDao
-import com.example.chitieu.data.local.dao.TransactionDao
-import com.example.chitieu.data.local.dao.UserDao
-import com.example.chitieu.data.local.entity.BudgetEntity
-import com.example.chitieu.data.local.entity.CategoryEntity
-import com.example.chitieu.data.local.entity.TransactionEntity
-import com.example.chitieu.data.local.entity.UserEntity
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
-@Database(
-    entities = [
-        UserEntity::class,
-        CategoryEntity::class,
-        TransactionEntity::class,
-        BudgetEntity::class
-    ],
-    version = 1,
-    exportSchema = false
-)
-@TypeConverters(Converters::class)
-abstract class AppDatabase : RoomDatabase() {
+/**
+ * Database SQLite được tạo từ 2 file trong assets/database/:
+ *  - schema.sql : cấu trúc bảng
+ *  - seed.sql   : dữ liệu cứng
+ */
+class AppDatabase private constructor(private val appContext: Context) :
+    SQLiteOpenHelper(appContext, DB_NAME, null, DB_VERSION) {
 
-    abstract fun userDao(): UserDao
-    abstract fun categoryDao(): CategoryDao
-    abstract fun transactionDao(): TransactionDao
-    abstract fun budgetDao(): BudgetDao
+    // Tăng lên mỗi khi dữ liệu đổi, Repository lắng nghe để giao diện tự cập nhật
+    private val _changes = MutableStateFlow(0)
+    val changes: StateFlow<Int> = _changes
+
+    fun notifyChanged() {
+        _changes.update { it + 1 }
+    }
+
+    override fun onCreate(db: SQLiteDatabase) {
+        SqlScriptRunner.runAsset(appContext, db, SCHEMA_FILE)
+        SqlScriptRunner.runAsset(appContext, db, SEED_FILE)
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Đang phát triển: đổi cấu trúc thì tạo lại từ đầu (schema.sql có DROP TABLE IF EXISTS)
+        onCreate(db)
+    }
+
+    /** Xóa giao dịch, ngân sách, danh mục rồi nạp lại seed.sql. Tài khoản đăng nhập được giữ nguyên. */
+    fun resetToDefault() {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL("DELETE FROM transactions")
+            db.execSQL("DELETE FROM budgets")
+            db.execSQL("DELETE FROM categories")
+            SqlScriptRunner.runAsset(appContext, db, SEED_FILE)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        notifyChanged()
+    }
 
     companion object {
-        private const val DB_NAME = "chitieu.db"
+        private const val DB_NAME = "chitieu_app.db"
+        private const val DB_VERSION = 1
+        private const val SCHEMA_FILE = "database/schema.sql"
+        private const val SEED_FILE = "database/seed.sql"
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    DB_NAME
-                )
-                    // Đang phát triển: đổi schema thì xóa DB cũ tạo lại. Khi nộp bài nên thay bằng Migration.
-                    .fallbackToDestructiveMigration(dropAllTables = true)
-                    .build()
-                    .also { INSTANCE = it }
+                INSTANCE ?: AppDatabase(context.applicationContext).also { INSTANCE = it }
             }
         }
     }

@@ -1,22 +1,27 @@
 package com.example.chitieu.data.repository
 
+import com.example.chitieu.data.local.AppDatabase
 import com.example.chitieu.data.local.dao.BudgetDao
 import com.example.chitieu.data.local.dao.CategoryDao
 import com.example.chitieu.data.local.entity.CategoryEntity
 import com.example.chitieu.data.local.entity.TransactionType
 import com.example.chitieu.di.AppModule
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 class CategoryRepository(
+    private val database: AppDatabase,
     private val categoryDao: CategoryDao,
     private val budgetDao: BudgetDao,
     private val scope: CoroutineScope
 ) {
-    val categories: Flow<List<CategoryEntity>> = categoryDao.observeAll()
+    val categories: Flow<List<CategoryEntity>> =
+        database.changes.map { categoryDao.getAll() }.flowOn(Dispatchers.IO)
 
     fun getCategoriesByType(type: TransactionType): Flow<List<CategoryEntity>> {
         return categories.map { list -> list.filter { it.type == type } }

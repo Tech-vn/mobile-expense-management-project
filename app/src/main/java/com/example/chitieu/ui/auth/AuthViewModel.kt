@@ -1,4 +1,4 @@
-package com.example.chitieu.ui.screens.auth
+package com.example.chitieu.ui.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

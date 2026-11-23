@@ -44,9 +44,9 @@ class TransactionViewModel : ViewModel() {
                 TransactionFilter.INCOME -> tx.type == TransactionType.INCOME
             }
             val matchesQuery = query.isEmpty() ||
-                    tx.title.contains(query, ignoreCase = true) ||
-                    tx.categoryName.contains(query, ignoreCase = true) ||
-                    tx.note.contains(query, ignoreCase = true)
+                tx.title.contains(query, ignoreCase = true) ||
+                tx.categoryName.contains(query, ignoreCase = true) ||
+                tx.note.contains(query, ignoreCase = true)
 
             matchesFilter && matchesQuery
         }

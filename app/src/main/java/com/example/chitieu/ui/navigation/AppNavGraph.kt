@@ -46,9 +46,9 @@ import com.example.chitieu.ui.home.HomeScreen
 import com.example.chitieu.ui.home.HomeViewModel
 import com.example.chitieu.ui.report.ReportScreen
 import com.example.chitieu.ui.report.ReportViewModel
-import com.example.chitieu.ui.screens.auth.LoginScreen
-import com.example.chitieu.ui.screens.auth.AuthViewModel
-import com.example.chitieu.ui.screens.auth.RegisterScreen
+import com.example.chitieu.ui.auth.LoginScreen
+import com.example.chitieu.ui.auth.AuthViewModel
+import com.example.chitieu.ui.auth.RegisterScreen
 import com.example.chitieu.ui.settings.SettingsScreen
 import com.example.chitieu.ui.settings.SettingsViewModel
 import com.example.chitieu.ui.theme.ChitieuTheme

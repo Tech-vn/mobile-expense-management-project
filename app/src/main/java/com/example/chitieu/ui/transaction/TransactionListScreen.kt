@@ -193,12 +193,10 @@ fun TransactionListScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    CategoryIcon(
-                                        val category = categories.find { it.id == tx.categoryId }
+                                    val category = categories.find { it.id == tx.categoryId }
                                     CategoryIcon(
                                         iconName = category?.iconName ?: "",
                                         colorHex = category?.colorHex ?: "#107C66"
-                                    )
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column {

@@ -1,4 +1,4 @@
-package com.example.chitieu.ui.screens.auth
+package com.example.chitieu.ui.auth
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
