@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Warning
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +51,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.chitieu.data.local.entity.TransactionType
 import com.example.chitieu.ui.components.AmountText
 import com.example.chitieu.ui.components.CategoryIcon
+import com.example.chitieu.ui.quickentry.QuickEntryCard
+import com.example.chitieu.ui.quickentry.QuickEntryPreview
+import com.example.chitieu.ui.quickentry.QuickEntryViewModel
 import com.example.chitieu.ui.theme.ExpenseColor
 import com.example.chitieu.ui.theme.IncomeColor
 import com.example.chitieu.ui.theme.PrimaryColor
@@ -62,6 +67,8 @@ fun HomeScreen(
     onNavigateToBudget: () -> Unit,
     onNavigateToReport: () -> Unit,
     onOpenAddTransaction: (TransactionType) -> Unit,
+    quickEntryViewModel: QuickEntryViewModel,
+    onEditQuickEntry: (QuickEntryPreview) -> Unit,
     viewModel: HomeViewModel = viewModel()
 ) {
     val summary by viewModel.summary.collectAsState()
@@ -180,6 +187,13 @@ fun HomeScreen(
             }
         }
 
+        item {
+            QuickEntryCard(
+                viewModel = quickEntryViewModel,
+                onEditDetails = onEditQuickEntry
+            )
+        }
+
         // Quick Actions Row
         item {
             Row(
@@ -187,14 +201,16 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 QuickActionButton(
-                    title = "+ Chi tiêu",
+                    title = "Chi tiêu",
+                    icon = Icons.Default.Add,
                     color = ExpenseColor,
                     onClick = { onOpenAddTransaction(TransactionType.EXPENSE) },
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 QuickActionButton(
-                    title = "+ Thu nhập",
+                    title = "Thu nhập",
+                    icon = Icons.Default.Add,
                     color = IncomeColor,
                     onClick = { onOpenAddTransaction(TransactionType.INCOME) },
                     modifier = Modifier.weight(1f)
@@ -202,6 +218,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 QuickActionButton(
                     title = "Báo cáo",
+                    icon = Icons.Default.BarChart,
                     color = Color(0xFF673AB7),
                     onClick = onNavigateToReport,
                     modifier = Modifier.weight(1f)
@@ -357,33 +374,24 @@ fun HomeScreen(
                             }
                         }
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AmountText(
-                                amount = tx.amount,
-                                type = tx.type,
-                                fontSize = 14.sp
-                            )
-                            IconButton(onClick = { viewModel.deleteTransaction(tx.id) }) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = "Xóa",
-                                    tint = TextSecondary.copy(alpha = 0.5f),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
+                        AmountText(
+                            amount = tx.amount,
+                            type = tx.type,
+                            fontSize = 14.sp
+                        )
                     }
                 }
             }
         }
 
-        item { Spacer(modifier = Modifier.height(16.dp)) }
+        item { Spacer(modifier = Modifier.height(88.dp)) }
     }
 }
 
 @Composable
 fun QuickActionButton(
     title: String,
+    icon: ImageVector,
     color: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -400,7 +408,7 @@ fun QuickActionButton(
             modifier = Modifier.padding(horizontal = 8.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Add,
+                imageVector = icon,
                 contentDescription = null,
                 tint = color,
                 modifier = Modifier.size(16.dp)

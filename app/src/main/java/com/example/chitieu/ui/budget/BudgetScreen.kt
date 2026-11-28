@@ -28,6 +28,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -110,7 +111,7 @@ fun BudgetScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Column(
                             modifier = Modifier
@@ -139,7 +140,7 @@ fun BudgetScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
                         Column(
@@ -252,7 +253,7 @@ fun AddBudgetDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -281,8 +282,8 @@ fun AddBudgetDialog(
                     Button(
                         onClick = { isOverall = true },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isOverall) PrimaryColor else Color(0xFFF0F0F0),
-                            contentColor = if (isOverall) Color.White else Color.Black
+                            containerColor = if (isOverall) PrimaryColor else MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = if (isOverall) Color.White else MaterialTheme.colorScheme.onSurface
                         ),
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp)
@@ -293,8 +294,8 @@ fun AddBudgetDialog(
                     Button(
                         onClick = { isOverall = false },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (!isOverall) PrimaryColor else Color(0xFFF0F0F0),
-                            contentColor = if (!isOverall) Color.White else Color.Black
+                            containerColor = if (!isOverall) PrimaryColor else MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = if (!isOverall) Color.White else MaterialTheme.colorScheme.onSurface
                         ),
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp)
@@ -311,7 +312,7 @@ fun AddBudgetDialog(
                     Surface(
                         onClick = { categoryExpanded = true },
                         shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFF5F5F5),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(

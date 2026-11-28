@@ -108,7 +108,7 @@ fun ReportScreen(
         item {
             TabRow(
                 selectedTabIndex = if (selectedType == TransactionType.EXPENSE) 0 else 1,
-                containerColor = Color(0xFFF0F0F0),
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp)

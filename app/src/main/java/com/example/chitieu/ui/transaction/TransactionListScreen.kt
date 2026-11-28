@@ -15,21 +15,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -39,16 +38,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.chitieu.data.local.entity.CategoryEntity
 import com.example.chitieu.data.local.entity.TransactionEntity
 import com.example.chitieu.data.local.entity.TransactionType
 import com.example.chitieu.ui.components.AmountText
 import com.example.chitieu.ui.components.CategoryIcon
+import com.example.chitieu.ui.components.ConfirmDeleteDialog
 import com.example.chitieu.ui.theme.PrimaryColor
 import com.example.chitieu.ui.theme.TextSecondary
+import com.example.chitieu.util.CurrencyFormatter
 import com.example.chitieu.util.DateUtils
 
 @Composable
@@ -62,15 +64,16 @@ fun TransactionListScreen(
     val categories by viewModel.categories.collectAsState()
 
     var editingTransaction by remember { mutableStateOf<TransactionEntity?>(null) }
+    var pendingDelete by remember { mutableStateOf<TransactionEntity?>(null) }
 
-    if (editingTransaction != null) {
+    editingTransaction?.let { editing ->
         AddEditTransactionDialog(
-            editingTransaction = editingTransaction,
+            editingTransaction = editing,
             categories = categories,
             onDismiss = { editingTransaction = null },
             onSave = { title, amount, type, categoryId, categoryName, dateMillis, note ->
                 viewModel.updateTransaction(
-                    editingTransaction!!.copy(
+                    editing.copy(
                         title = title,
                         amount = amount,
                         type = type,
@@ -80,175 +83,207 @@ fun TransactionListScreen(
                         note = note
                     )
                 )
-                editingTransaction = null
             }
         )
     }
 
-    Scaffold(
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { onOpenAddTransaction(TransactionType.EXPENSE) },
-                containerColor = PrimaryColor,
-                contentColor = Color.White
-            ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Thêm")
+    pendingDelete?.let { tx ->
+        ConfirmDeleteDialog(
+            message = "Xóa giao dịch \"${tx.title}\"? Số dư sẽ được tính lại.",
+            onConfirm = { viewModel.deleteTransaction(tx.id) },
+            onDismiss = { pendingDelete = null }
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp)
+    ) {
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { viewModel.setSearchQuery(it) },
+            placeholder = { Text("Tìm theo tên, danh mục, ghi chú...") },
+            leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = PrimaryColor,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+            ),
+            singleLine = true
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterOption("Tất cả", selectedFilter == TransactionFilter.ALL) {
+                viewModel.setFilter(TransactionFilter.ALL)
+            }
+            FilterOption("Chi tiêu", selectedFilter == TransactionFilter.EXPENSE) {
+                viewModel.setFilter(TransactionFilter.EXPENSE)
+            }
+            FilterOption("Thu nhập", selectedFilter == TransactionFilter.INCOME) {
+                viewModel.setFilter(TransactionFilter.INCOME)
             }
         }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp)
-        ) {
-            Spacer(modifier = Modifier.height(8.dp))
 
-            // Search Bar
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { viewModel.setSearchQuery(it) },
-                placeholder = { Text("Tìm kiếm giao dịch...", color = Color.Gray) },
-                leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = PrimaryColor,
-                    unfocusedBorderColor = Color(0xFFE0E0E0)
-                ),
-                singleLine = true
-            )
+        Spacer(modifier = Modifier.height(8.dp))
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Filter Chips Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        if (transactions.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
             ) {
-                FilterChip(
-                    selected = selectedFilter == TransactionFilter.ALL,
-                    onClick = { viewModel.setFilter(TransactionFilter.ALL) },
-                    label = { Text("Tất cả (${transactions.size})") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = PrimaryColor,
-                        selectedLabelColor = Color.White
-                    )
-                )
-                FilterChip(
-                    selected = selectedFilter == TransactionFilter.EXPENSE,
-                    onClick = { viewModel.setFilter(TransactionFilter.EXPENSE) },
-                    label = { Text("Chi tiêu") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = PrimaryColor,
-                        selectedLabelColor = Color.White
-                    )
-                )
-                FilterChip(
-                    selected = selectedFilter == TransactionFilter.INCOME,
-                    onClick = { viewModel.setFilter(TransactionFilter.INCOME) },
-                    label = { Text("Thu nhập") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = PrimaryColor,
-                        selectedLabelColor = Color.White
-                    )
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // List
-            if (transactions.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (searchQuery.isNotEmpty()) "Không tìm thấy giao dịch nào" else "Chưa có giao dịch",
-                        color = TextSecondary
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(transactions, key = { it.id }) { tx ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                if (searchQuery.isNotEmpty()) {
+                    Text("Không tìm thấy giao dịch nào", color = TextSecondary)
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Chưa có giao dịch nào", color = TextSecondary)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(
+                            onClick = { onOpenAddTransaction(TransactionType.EXPENSE) },
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryColor)
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    val category = categories.find { it.id == tx.categoryId }
-                                    CategoryIcon(
-                                        iconName = category?.iconName ?: "",
-                                        colorHex = category?.colorHex ?: "#107C66"
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
-                                        Text(
-                                            text = tx.title,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 15.sp
-                                        )
-                                        Text(
-                                            text = "${tx.categoryName} • ${DateUtils.formatDateTime(tx.dateMillis)}",
-                                            color = TextSecondary,
-                                            fontSize = 12.sp
-                                        )
-                                        if (tx.note.isNotEmpty()) {
-                                            Text(
-                                                text = "Ghi chú: ${tx.note}",
-                                                color = Color.Gray,
-                                                fontSize = 11.sp
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    AmountText(
-                                        amount = tx.amount,
-                                        type = tx.type,
-                                        fontSize = 14.sp
-                                    )
-                                    IconButton(onClick = { editingTransaction = tx }) {
-                                        Icon(
-                                            imageVector = Icons.Default.Edit,
-                                            contentDescription = "Sửa",
-                                            tint = PrimaryColor,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    IconButton(onClick = { viewModel.deleteTransaction(tx.id) }) {
-                                        Icon(
-                                            imageVector = Icons.Default.Delete,
-                                            contentDescription = "Xóa",
-                                            tint = TextSecondary.copy(alpha = 0.5f),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
+                            Text("Ghi khoản đầu tiên")
                         }
                     }
-
-                    item { Spacer(modifier = Modifier.height(16.dp)) }
                 }
+            }
+        } else {
+            val grouped = remember(transactions) {
+                transactions.groupBy { DateUtils.formatDate(it.dateMillis) }
+            }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                grouped.forEach { (day, dayTransactions) ->
+                    item(key = "day_$day") { DayHeader(dayTransactions) }
+                    items(dayTransactions, key = { it.id }) { tx ->
+                        TransactionRow(
+                            tx = tx,
+                            category = categories.find { it.id == tx.categoryId },
+                            onClick = { editingTransaction = tx },
+                            onDelete = { pendingDelete = tx }
+                        )
+                    }
+                }
+                item { Spacer(modifier = Modifier.height(88.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = PrimaryColor,
+            selectedLabelColor = androidx.compose.ui.graphics.Color.White
+        )
+    )
+}
+
+@Composable
+private fun DayHeader(dayTransactions: List<TransactionEntity>) {
+    val spent = dayTransactions
+        .filter { it.type == TransactionType.EXPENSE }
+        .sumOf { it.amount }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 4.dp, top = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = DateUtils.relativeDayLabel(dayTransactions.first().dateMillis),
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            color = TextSecondary
+        )
+        if (spent > 0) {
+            Text(
+                text = "Chi: ${CurrencyFormatter.formatVnd(spent)}",
+                fontSize = 12.sp,
+                color = TextSecondary
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TransactionRow(
+    tx: TransactionEntity,
+    category: CategoryEntity?,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CategoryIcon(
+                iconName = category?.iconName ?: "",
+                colorHex = category?.colorHex ?: "#107C66"
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = tx.title,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${tx.categoryName} • ${DateUtils.formatDate(tx.dateMillis, "HH:mm")}",
+                    color = TextSecondary,
+                    fontSize = 12.sp
+                )
+                if (tx.note.isNotEmpty()) {
+                    Text(
+                        text = tx.note,
+                        color = TextSecondary,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            AmountText(
+                amount = tx.amount,
+                type = tx.type,
+                fontSize = 14.sp
+            )
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Xóa",
+                    tint = TextSecondary.copy(alpha = 0.6f),
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
     }

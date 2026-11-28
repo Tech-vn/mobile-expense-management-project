@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Download
@@ -37,6 +38,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -67,6 +69,7 @@ import com.example.chitieu.ui.theme.TextSecondary
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    onOpenCategories: () -> Unit,
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
@@ -203,7 +206,7 @@ fun SettingsScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Row(
@@ -260,12 +263,19 @@ fun SettingsScreen(
         // Section 1: Cài đặt chung
         SettingsSection(title = "Cài đặt chung") {
             SettingsItemRow(
+                icon = Icons.Default.Category,
+                title = "Quản lý danh mục",
+                subtitle = "Thêm, sửa, xóa danh mục thu chi",
+                onClick = onOpenCategories
+            )
+            HorizontalDivider()
+            SettingsItemRow(
                 icon = Icons.Default.AttachMoney,
                 title = "Đơn vị tiền tệ",
                 subtitle = currencyUnit,
                 onClick = { showCurrencyDialog = true }
             )
-            HorizontalDivider(color = Color(0xFFF0F0F0))
+            HorizontalDivider()
             SettingsItemRow(
                 icon = Icons.Default.Language,
                 title = "Ngôn ngữ",
@@ -285,7 +295,7 @@ fun SettingsScreen(
                     Toast.makeText(context, if (it) "Đã bật nhắc nhở hàng ngày" else "Đã tắt nhắc nhở", Toast.LENGTH_SHORT).show()
                 }
             )
-            HorizontalDivider(color = Color(0xFFF0F0F0))
+            HorizontalDivider()
             SettingsSwitchRow(
                 icon = Icons.Default.Lock,
                 title = "Khóa ứng dụng (Mã PIN / Vân tay)",
@@ -295,7 +305,7 @@ fun SettingsScreen(
                     Toast.makeText(context, if (it) "Đã kích hoạt bảo mật ứng dụng" else "Đã tắt khóa ứng dụng", Toast.LENGTH_SHORT).show()
                 }
             )
-            HorizontalDivider(color = Color(0xFFF0F0F0))
+            HorizontalDivider()
             SettingsSwitchRow(
                 icon = Icons.Default.DarkMode,
                 title = "Chế độ tối (Dark Mode)",
@@ -312,7 +322,7 @@ fun SettingsScreen(
                 subtitle = "Tải về báo cáo chi tiết",
                 onClick = { viewModel.exportDataCsv(context) }
             )
-            HorizontalDivider(color = Color(0xFFF0F0F0))
+            HorizontalDivider()
             SettingsItemRow(
                 icon = Icons.Default.Refresh,
                 title = "Đặt lại dữ liệu ban đầu",
@@ -330,7 +340,7 @@ fun SettingsScreen(
                 subtitle = "v1.0.0 (Build 2025)",
                 onClick = { Toast.makeText(context, "Ví Thông Minh v1.0.0 đã là phiên bản mới nhất", Toast.LENGTH_SHORT).show() }
             )
-            HorizontalDivider(color = Color(0xFFF0F0F0))
+            HorizontalDivider()
             SettingsItemRow(
                 icon = Icons.Default.Shield,
                 title = "Chính sách bảo mật & Điều khoản",
@@ -384,7 +394,7 @@ fun SettingsSection(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
             Column {
@@ -399,7 +409,7 @@ fun SettingsItemRow(
     icon: ImageVector,
     title: String,
     subtitle: String? = null,
-    titleColor: Color = Color.Black,
+    titleColor: Color = Color.Unspecified,
     onClick: () -> Unit
 ) {
     Row(
@@ -434,7 +444,7 @@ fun SettingsItemRow(
                     text = title,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
-                    color = titleColor
+                    color = if (titleColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else titleColor
                 )
                 if (subtitle != null) {
                     Text(

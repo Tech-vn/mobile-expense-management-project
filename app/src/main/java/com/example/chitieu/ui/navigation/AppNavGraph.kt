@@ -1,20 +1,20 @@
 package com.example.chitieu.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +44,8 @@ import com.example.chitieu.ui.category.CategoryScreen
 import com.example.chitieu.ui.category.CategoryViewModel
 import com.example.chitieu.ui.home.HomeScreen
 import com.example.chitieu.ui.home.HomeViewModel
+import com.example.chitieu.ui.quickentry.QuickEntryPreview
+import com.example.chitieu.ui.quickentry.QuickEntryViewModel
 import com.example.chitieu.ui.report.ReportScreen
 import com.example.chitieu.ui.report.ReportViewModel
 import com.example.chitieu.ui.auth.LoginScreen
@@ -62,7 +64,6 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object Transactions : Screen("transactions", "Giao dịch", Icons.AutoMirrored.Filled.ReceiptLong)
     object Budget : Screen("budget", "Ngân sách", Icons.Default.PieChart)
     object Report : Screen("report", "Báo cáo", Icons.Default.BarChart)
-    object Category : Screen("category", "Danh mục", Icons.Default.Category)
     object Settings : Screen("settings", "Cài đặt", Icons.Default.Settings)
 }
 
@@ -115,27 +116,39 @@ fun MainAppShell(
     onLogout: () -> Unit
 ) {
     var currentScreen by remember { mutableStateOf<Screen>(Screen.Home) }
+    var showCategories by remember { mutableStateOf(false) }
 
     val homeViewModel: HomeViewModel = viewModel()
     val transactionViewModel: TransactionViewModel = viewModel()
     val categoryViewModel: CategoryViewModel = viewModel()
     val budgetViewModel: BudgetViewModel = viewModel()
     val reportViewModel: ReportViewModel = viewModel()
+    val quickEntryViewModel: QuickEntryViewModel = viewModel()
+    var quickDraft by remember { mutableStateOf<QuickEntryPreview?>(null) }
 
     val categories by transactionViewModel.categories.collectAsState()
 
     var showAddDialog by remember { mutableStateOf(false) }
     var addDialogType by remember { mutableStateOf(TransactionType.EXPENSE) }
 
+    BackHandler(enabled = showCategories || currentScreen != Screen.Home) {
+        if (showCategories) showCategories = false else currentScreen = Screen.Home
+    }
+
     if (showAddDialog) {
         AddEditTransactionDialog(
             initialType = addDialogType,
+            prefill = quickDraft?.let { quickEntryViewModel.toDraft(it) },
             categories = categories,
-            onDismiss = { showAddDialog = false },
+            onDismiss = {
+                showAddDialog = false
+                quickDraft = null
+            },
             onSave = { title, amount, type, categoryId, categoryName, dateMillis, note ->
                 transactionViewModel.addTransaction(
                     title, amount, type, categoryId, categoryName, dateMillis, note
                 )
+                quickDraft?.let { quickEntryViewModel.onFormSaved(it, categoryId) }
             }
         )
     }
@@ -145,7 +158,6 @@ fun MainAppShell(
         Screen.Transactions,
         Screen.Budget,
         Screen.Report,
-        Screen.Category,
         Screen.Settings
     )
 
@@ -154,19 +166,20 @@ fun MainAppShell(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = currentScreen.title,
+                        text = if (showCategories) "Quản lý danh mục" else currentScreen.title,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 },
-                actions = {
-                    IconButton(onClick = onLogout) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = "Đăng xuất",
-                            tint = PrimaryColor
-                        )
+                navigationIcon = {
+                    if (showCategories) {
+                        IconButton(onClick = { showCategories = false }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Quay lại"
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -183,18 +196,20 @@ fun MainAppShell(
                     val selected = currentScreen.route == screen.route
                     NavigationBarItem(
                         selected = selected,
-                        onClick = { currentScreen = screen },
+                        onClick = {
+                            showCategories = false
+                            currentScreen = screen
+                        },
                         icon = {
                             Icon(
                                 imageVector = screen.icon,
-                                contentDescription = screen.title,
-                                modifier = Modifier.size(20.dp)
+                                contentDescription = screen.title
                             )
                         },
                         label = {
                             Text(
                                 text = screen.title,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                 maxLines = 1
                             )
@@ -203,54 +218,64 @@ fun MainAppShell(
                             selectedIconColor = PrimaryColor,
                             selectedTextColor = PrimaryColor,
                             indicatorColor = PrimaryColor.copy(alpha = 0.12f),
-                            unselectedIconColor = Color.Gray,
-                            unselectedTextColor = Color.Gray
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
                 }
             }
         },
         floatingActionButton = {
-            if (currentScreen == Screen.Home || currentScreen == Screen.Transactions) {
-                FloatingActionButton(
+            if (!showCategories && (currentScreen == Screen.Home || currentScreen == Screen.Transactions)) {
+                ExtendedFloatingActionButton(
                     onClick = {
                         addDialogType = TransactionType.EXPENSE
                         showAddDialog = true
                     },
                     containerColor = PrimaryColor,
-                    contentColor = Color.White
-                ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = "Thêm giao dịch")
-                }
+                    contentColor = Color.White,
+                    icon = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
+                    text = { Text("Thêm giao dịch", fontWeight = FontWeight.SemiBold) }
+                )
             }
         }
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
-            when (currentScreen) {
-                Screen.Home -> HomeScreen(
-                    onNavigateToTransactions = { currentScreen = Screen.Transactions },
-                    onNavigateToBudget = { currentScreen = Screen.Budget },
-                    onNavigateToReport = { currentScreen = Screen.Report },
-                    onOpenAddTransaction = { type ->
-                        addDialogType = type
-                        showAddDialog = true
-                    },
-                    viewModel = homeViewModel
-                )
-                Screen.Transactions -> TransactionListScreen(
-                    viewModel = transactionViewModel,
-                    onOpenAddTransaction = { type ->
-                        addDialogType = type
-                        showAddDialog = true
-                    }
-                )
-                Screen.Budget -> BudgetScreen(viewModel = budgetViewModel)
-                Screen.Report -> ReportScreen(viewModel = reportViewModel)
-                Screen.Category -> CategoryScreen(viewModel = categoryViewModel)
-                Screen.Settings -> SettingsScreen(
-                    viewModel = settingsViewModel,
-                    onLogout = onLogout
-                )
+            if (showCategories) {
+                CategoryScreen(viewModel = categoryViewModel)
+            } else {
+                when (currentScreen) {
+                    Screen.Home -> HomeScreen(
+                        onNavigateToTransactions = { currentScreen = Screen.Transactions },
+                        onNavigateToBudget = { currentScreen = Screen.Budget },
+                        onNavigateToReport = { currentScreen = Screen.Report },
+                        onOpenAddTransaction = { type ->
+                            addDialogType = type
+                            showAddDialog = true
+                        },
+                        quickEntryViewModel = quickEntryViewModel,
+                        onEditQuickEntry = { preview ->
+                            quickDraft = preview
+                            addDialogType = preview.type
+                            showAddDialog = true
+                        },
+                        viewModel = homeViewModel
+                    )
+                    Screen.Transactions -> TransactionListScreen(
+                        viewModel = transactionViewModel,
+                        onOpenAddTransaction = { type ->
+                            addDialogType = type
+                            showAddDialog = true
+                        }
+                    )
+                    Screen.Budget -> BudgetScreen(viewModel = budgetViewModel)
+                    Screen.Report -> ReportScreen(viewModel = reportViewModel)
+                    Screen.Settings -> SettingsScreen(
+                        viewModel = settingsViewModel,
+                        onOpenCategories = { showCategories = true },
+                        onLogout = onLogout
+                    )
+                }
             }
         }
     }

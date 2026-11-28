@@ -42,4 +42,13 @@ object DateUtils {
         cal.timeInMillis = millis
         return cal.get(Calendar.YEAR) == currentYear && cal.get(Calendar.MONTH) == currentMonth
     }
+
+    fun relativeDayLabel(millis: Long): String {
+        val now = System.currentTimeMillis()
+        return when {
+            isSameDay(millis, now) -> "Hôm nay"
+            isSameDay(millis, now - 86_400_000L) -> "Hôm qua"
+            else -> formatDate(millis)
+        }
+    }
 }

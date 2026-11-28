@@ -1,6 +1,8 @@
 package com.example.chitieu.di
 
 import android.content.Context
+import com.example.chitieu.smartentry.CategoryModelStore
+import com.example.chitieu.smartentry.SmartEntryParser
 import com.example.chitieu.data.local.AppDatabase
 import com.example.chitieu.data.local.dao.BudgetDao
 import com.example.chitieu.data.local.dao.CategoryDao
@@ -54,4 +56,10 @@ object AppModule {
     }
 
     val dataRepository: DataRepository by lazy { DataRepository(database, ioScope) }
+
+    val categoryModel: CategoryModelStore by lazy {
+        CategoryModelStore(requireNotNull(appContext) { "Chưa gọi AppModule.init() trong ChiTieuApp" }, ioScope)
+    }
+
+    val smartEntryParser: SmartEntryParser by lazy { SmartEntryParser(categoryModel.classifier) }
 }
