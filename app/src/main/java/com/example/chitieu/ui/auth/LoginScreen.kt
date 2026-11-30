@@ -24,11 +24,11 @@ import com.example.chitieu.ui.theme.TextSecondary
 fun LoginScreen(
     errorMessage: String? = null,
     onLogin: (email: String, password: String) -> Unit = { _, _ -> },
+    onGoogleLogin: () -> Unit = {},
     onNavigateToRegister: () -> Unit = {}
 ) {
-    // Điền sẵn tài khoản demo (có trong dữ liệu cứng SeedData)
-    var email by remember { mutableStateOf("demo@chitieu.com") }
-    var password by remember { mutableStateOf("123456") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var rememberMe by remember { mutableStateOf(true) }
 
@@ -156,7 +156,7 @@ fun LoginScreen(
                 }
             }
 
-            // Lỗi đăng nhập từ database
+            // Lỗi đăng nhập
             if (errorMessage != null) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(errorMessage, color = ExpenseColor, fontSize = 13.sp)
@@ -175,6 +175,19 @@ fun LoginScreen(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text("Đăng nhập →", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Nút Đăng nhập Google
+            OutlinedButton(
+                onClick = onGoogleLogin,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Tiếp tục với Google", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
 
             Spacer(modifier = Modifier.height(24.dp))

@@ -29,15 +29,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.chitieu.data.local.entity.TransactionType
+import com.example.chitieu.data.repository.GoogleSignInHelper
+import kotlinx.coroutines.launch
 import com.example.chitieu.ui.budget.BudgetScreen
 import com.example.chitieu.ui.budget.BudgetViewModel
 import com.example.chitieu.ui.category.CategoryScreen
@@ -75,6 +79,8 @@ fun AppNavGraph() {
     val currentUser by authViewModel.currentUser.collectAsState()
     val authError by authViewModel.errorMessage.collectAsState()
     var showRegister by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     ChitieuTheme(darkTheme = isDarkMode) {
         if (currentUser == null) {
@@ -91,6 +97,11 @@ fun AppNavGraph() {
                 LoginScreen(
                     errorMessage = authError,
                     onLogin = { email, password -> authViewModel.login(email, password) },
+                    onGoogleLogin = {
+                        scope.launch {
+                            authViewModel.loginWithGoogle(GoogleSignInHelper.getIdToken(context))
+                        }
+                    },
                     onNavigateToRegister = {
                         authViewModel.clearError()
                         showRegister = true

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "464823142257",
+    "project_id": "chitieu-24b2b",
+    "storage_bucket": "chitieu-24b2b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:464823142257:android:a17cc7e3f469d8a20b98d0",
+        "android_client_info": {
+          "package_name": "com.example.chitieu"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "464823142257-fnou36cc1gcdhjtj373hlbup661o4dhs.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.chitieu",
+            "certificate_hash": "9fc8edb2dac8aa23a7632743ff8ce93fa6374fd0"
+          }
+        },
+        {
+          "client_id": "464823142257-tumcvrfm1vi0opd69353f0nd7fqqvnep.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCZZocImVPWyw_1OrcUy7J0B-b7SD9E9Rs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "464823142257-tumcvrfm1vi0opd69353f0nd7fqqvnep.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

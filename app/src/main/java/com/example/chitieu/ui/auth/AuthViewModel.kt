@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 class AuthViewModel : ViewModel() {
     private val userRepo = AppModule.userRepository
 
-    private val _currentUser = MutableStateFlow<UserEntity?>(null)
+    private val _currentUser = MutableStateFlow<UserEntity?>(userRepo.currentUser())
     val currentUser: StateFlow<UserEntity?> = _currentUser
 
     private val _errorMessage = MutableStateFlow<String?>(null)
@@ -23,7 +23,14 @@ class AuthViewModel : ViewModel() {
     fun register(fullName: String, email: String, password: String) =
         handle { userRepo.register(fullName, email, password) }
 
+    fun loginWithGoogle(idToken: Result<String>) {
+        idToken
+            .onSuccess { token -> handle { userRepo.loginWithGoogle(token) } }
+            .onFailure { _errorMessage.value = it.message ?: "Không thể đăng nhập Google" }
+    }
+
     fun logout() {
+        userRepo.logout()
         _currentUser.value = null
     }
 

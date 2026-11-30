@@ -7,7 +7,6 @@ import com.example.chitieu.data.local.AppDatabase
 import com.example.chitieu.data.local.dao.BudgetDao
 import com.example.chitieu.data.local.dao.CategoryDao
 import com.example.chitieu.data.local.dao.TransactionDao
-import com.example.chitieu.data.local.dao.UserDao
 import com.example.chitieu.data.repository.BudgetRepository
 import com.example.chitieu.data.repository.CategoryRepository
 import com.example.chitieu.data.repository.DataRepository
@@ -35,7 +34,7 @@ object AppModule {
         AppDatabase.getInstance(requireNotNull(appContext) { "Chưa gọi AppModule.init() trong ChiTieuApp" })
     }
 
-    val userRepository: UserRepository by lazy { UserRepository(UserDao(database)) }
+    val userRepository: UserRepository by lazy { UserRepository() }
 
     val categoryRepository: CategoryRepository by lazy {
         CategoryRepository(database, CategoryDao(database), BudgetDao(database), ioScope)

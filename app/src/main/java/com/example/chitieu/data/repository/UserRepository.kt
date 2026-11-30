@@ -1,44 +1,72 @@
 package com.example.chitieu.data.repository
 
-import android.util.Patterns
-import com.example.chitieu.data.local.dao.UserDao
 import com.example.chitieu.data.local.entity.UserEntity
-import com.example.chitieu.util.PasswordHasher
-import java.util.UUID
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.UserProfileChangeRequest
+import kotlinx.coroutines.tasks.await
 
-class UserRepository(private val dao: UserDao) {
+class UserRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) {
+
+    fun currentUser(): UserEntity? = auth.currentUser?.toEntity()
+
+    fun logout() {
+        auth.signOut()
+    }
 
     suspend fun register(fullName: String, email: String, password: String): AuthResult =
-        withContext(Dispatchers.IO) {
-            val normalizedEmail = email.trim().lowercase()
-            if (!Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()) {
-                return@withContext AuthResult.Error("Email không hợp lệ")
-            }
-            if (dao.findByEmail(normalizedEmail) != null) {
-                return@withContext AuthResult.Error("Email này đã được đăng ký")
-            }
-            val salt = PasswordHasher.newSalt()
-            val user = UserEntity(
-                id = "user_" + UUID.randomUUID().toString().take(8),
-                fullName = fullName.trim(),
-                email = normalizedEmail,
-                passwordHash = PasswordHasher.hash(password, salt),
-                salt = salt,
-                createdAtMillis = System.currentTimeMillis()
-            )
-            dao.insert(user)
-            AuthResult.Success(user)
+        try {
+            val user = auth.createUserWithEmailAndPassword(email.trim(), password).await().user
+                ?: return AuthResult.Error("Không thể tạo tài khoản")
+            val profile = UserProfileChangeRequest.Builder()
+                .setDisplayName(fullName.trim())
+                .build()
+            user.updateProfile(profile).await()
+            AuthResult.Success(user.toEntity(fullName.trim()))
+        } catch (e: FirebaseAuthUserCollisionException) {
+            AuthResult.Error("Email này đã được đăng ký")
+        } catch (e: FirebaseAuthWeakPasswordException) {
+            AuthResult.Error("Mật khẩu quá yếu, cần tối thiểu 6 ký tự")
+        } catch (e: FirebaseAuthInvalidCredentialsException) {
+            AuthResult.Error("Email không hợp lệ")
+        } catch (e: Exception) {
+            AuthResult.Error("Không thể đăng ký, hãy kiểm tra kết nối mạng")
         }
 
     suspend fun login(email: String, password: String): AuthResult =
-        withContext(Dispatchers.IO) {
-            val user = dao.findByEmail(email.trim().lowercase())
-            if (user == null || user.passwordHash != PasswordHasher.hash(password, user.salt)) {
-                AuthResult.Error("Email hoặc mật khẩu không đúng")
-            } else {
-                AuthResult.Success(user)
-            }
+        try {
+            val user = auth.signInWithEmailAndPassword(email.trim(), password).await().user
+                ?: return AuthResult.Error("Email hoặc mật khẩu không đúng")
+            AuthResult.Success(user.toEntity())
+        } catch (e: FirebaseAuthInvalidCredentialsException) {
+            AuthResult.Error("Email hoặc mật khẩu không đúng")
+        } catch (e: FirebaseAuthInvalidUserException) {
+            AuthResult.Error("Email hoặc mật khẩu không đúng")
+        } catch (e: Exception) {
+            AuthResult.Error("Không thể đăng nhập, hãy kiểm tra kết nối mạng")
         }
+
+    suspend fun loginWithGoogle(idToken: String): AuthResult =
+        try {
+            val credential = GoogleAuthProvider.getCredential(idToken, null)
+            val user = auth.signInWithCredential(credential).await().user
+                ?: return AuthResult.Error("Không thể đăng nhập bằng Google")
+            AuthResult.Success(user.toEntity())
+        } catch (e: Exception) {
+            AuthResult.Error("Không thể đăng nhập bằng Google, hãy kiểm tra kết nối mạng")
+        }
+
+    private fun FirebaseUser.toEntity(name: String? = null) = UserEntity(
+        id = uid,
+        fullName = name ?: displayName.orEmpty(),
+        email = email.orEmpty(),
+        passwordHash = "",
+        salt = "",
+        createdAtMillis = metadata?.creationTimestamp ?: System.currentTimeMillis()
+    )
 }
