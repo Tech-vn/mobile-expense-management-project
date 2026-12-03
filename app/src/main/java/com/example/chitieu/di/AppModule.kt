@@ -36,25 +36,27 @@ object AppModule {
 
     val userRepository: UserRepository by lazy { UserRepository() }
 
+    private val currentUserId: () -> String = { userRepository.currentUserId() }
+
     val categoryRepository: CategoryRepository by lazy {
-        CategoryRepository(database, CategoryDao(database), BudgetDao(database), ioScope)
+        CategoryRepository(database, CategoryDao(database, currentUserId), BudgetDao(database, currentUserId), ioScope)
     }
 
     val transactionRepository: TransactionRepository by lazy {
-        TransactionRepository(database, TransactionDao(database), ioScope)
+        TransactionRepository(database, TransactionDao(database, currentUserId), ioScope)
     }
 
     val budgetRepository: BudgetRepository by lazy {
         BudgetRepository(
             database,
-            BudgetDao(database),
-            CategoryDao(database),
-            TransactionDao(database),
+            BudgetDao(database, currentUserId),
+            CategoryDao(database, currentUserId),
+            TransactionDao(database, currentUserId),
             ioScope
         )
     }
 
-    val dataRepository: DataRepository by lazy { DataRepository(database, ioScope) }
+    val dataRepository: DataRepository by lazy { DataRepository(database, currentUserId, ioScope) }
 
     val categoryModel: CategoryModelStore by lazy {
         CategoryModelStore(requireNotNull(appContext) { "Chưa gọi AppModule.init() trong ChiTieuApp" }, ioScope)

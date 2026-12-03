@@ -33,7 +33,7 @@ fun LoginScreen(
     var rememberMe by remember { mutableStateOf(true) }
 
     Scaffold(
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         Column(
             modifier = Modifier

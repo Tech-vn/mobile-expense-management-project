@@ -2,6 +2,7 @@ package com.example.chitieu.ui.category
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -65,6 +67,7 @@ fun CategoryScreen(
 ) {
     val selectedType by viewModel.selectedType.collectAsState()
     val categories by viewModel.categories.collectAsState()
+    val counts by viewModel.typeCounts.collectAsState()
 
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -111,7 +114,7 @@ fun CategoryScreen(
                     onClick = { viewModel.setSelectedType(TransactionType.EXPENSE) },
                     text = {
                         Text(
-                            "Chi tiêu (${categories.size})",
+                            "Chi tiêu (${counts[TransactionType.EXPENSE] ?: 0})",
                             fontWeight = FontWeight.Bold,
                             color = if (selectedType == TransactionType.EXPENSE) ExpenseColor else Color.Gray
                         )
@@ -122,7 +125,7 @@ fun CategoryScreen(
                     onClick = { viewModel.setSelectedType(TransactionType.INCOME) },
                     text = {
                         Text(
-                            "Thu nhập (${categories.size})",
+                            "Thu nhập (${counts[TransactionType.INCOME] ?: 0})",
                             fontWeight = FontWeight.Bold,
                             color = if (selectedType == TransactionType.INCOME) IncomeColor else Color.Gray
                         )
@@ -208,6 +211,8 @@ fun AddCategoryDialog(
     var selectedIcon by remember { mutableStateOf(icons.first()) }
     var selectedColor by remember { mutableStateOf(colors.first()) }
     var errorMessage by remember { mutableStateOf("") }
+    val colorScroll = rememberScrollState()
+    val iconScroll = rememberScrollState()
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -253,9 +258,11 @@ fun AddCategoryDialog(
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(colorScroll)
                 ) {
-                    colors.take(6).forEach { hex ->
+                    colors.forEach { hex ->
                         val color = Color(hex.toColorInt())
                         Box(
                             modifier = Modifier
@@ -283,9 +290,11 @@ fun AddCategoryDialog(
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(iconScroll)
                 ) {
-                    icons.take(5).forEach { iconName ->
+                    icons.forEach { iconName ->
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))

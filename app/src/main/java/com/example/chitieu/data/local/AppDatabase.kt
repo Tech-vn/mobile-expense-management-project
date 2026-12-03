@@ -7,15 +7,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
-/**
- * Database SQLite được tạo từ 2 file trong assets/database/:
- *  - schema.sql : cấu trúc bảng
- *  - seed.sql   : dữ liệu cứng
- */
 class AppDatabase private constructor(private val appContext: Context) :
     SQLiteOpenHelper(appContext, DB_NAME, null, DB_VERSION) {
 
-    // Tăng lên mỗi khi dữ liệu đổi, Repository lắng nghe để giao diện tự cập nhật
     private val _changes = MutableStateFlow(0)
     val changes: StateFlow<Int> = _changes
 
@@ -25,23 +19,42 @@ class AppDatabase private constructor(private val appContext: Context) :
 
     override fun onCreate(db: SQLiteDatabase) {
         SqlScriptRunner.runAsset(appContext, db, SCHEMA_FILE)
-        SqlScriptRunner.runAsset(appContext, db, SEED_FILE)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Đang phát triển: đổi cấu trúc thì tạo lại từ đầu (schema.sql có DROP TABLE IF EXISTS)
-        onCreate(db)
+        if (oldVersion < 2) {
+            SqlScriptRunner.runAsset(appContext, db, SCHEMA_FILE)
+        }
     }
 
-    /** Xóa giao dịch, ngân sách, danh mục rồi nạp lại seed.sql. Tài khoản đăng nhập được giữ nguyên. */
-    fun resetToDefault() {
+    override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+
+    fun seedDefaultsIfNeeded(userId: String) {
+        if (userId.isEmpty()) return
+        val db = writableDatabase
+        val seeded = db.rawQuery("SELECT 1 FROM seeded_users WHERE userId = ?", arrayOf(userId))
+            .use { it.moveToFirst() }
+        if (seeded) return
+        db.beginTransaction()
+        try {
+            SqlScriptRunner.runAsset(appContext, db, SEED_FILE, mapOf("uid" to userId))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        notifyChanged()
+    }
+
+    fun resetUserData(userId: String) {
+        if (userId.isEmpty()) return
         val db = writableDatabase
         db.beginTransaction()
         try {
-            db.execSQL("DELETE FROM transactions")
-            db.execSQL("DELETE FROM budgets")
-            db.execSQL("DELETE FROM categories")
-            SqlScriptRunner.runAsset(appContext, db, SEED_FILE)
+            db.execSQL("DELETE FROM transactions WHERE userId = ?", arrayOf<Any>(userId))
+            db.execSQL("DELETE FROM budgets WHERE userId = ?", arrayOf<Any>(userId))
+            db.execSQL("DELETE FROM categories WHERE userId = ?", arrayOf<Any>(userId))
+            db.execSQL("DELETE FROM seeded_users WHERE userId = ?", arrayOf<Any>(userId))
+            SqlScriptRunner.runAsset(appContext, db, SEED_FILE, mapOf("uid" to userId))
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -51,7 +64,7 @@ class AppDatabase private constructor(private val appContext: Context) :
 
     companion object {
         private const val DB_NAME = "chitieu_app.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
         private const val SCHEMA_FILE = "database/schema.sql"
         private const val SEED_FILE = "database/seed.sql"
 

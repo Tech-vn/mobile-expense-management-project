@@ -7,6 +7,7 @@ import com.example.chitieu.data.local.entity.HomeSummary
 import com.example.chitieu.data.local.entity.TransactionEntity
 import com.example.chitieu.data.local.entity.TransactionType
 import com.example.chitieu.di.AppModule
+import com.example.chitieu.util.DateUtils
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,9 +71,28 @@ class TransactionRepository(
         }.flowOn(Dispatchers.IO)
     }
 
-    fun getCategoryTotals(type: TransactionType): Flow<List<CategoryTotal>> {
+    fun getMonthSummary(): Flow<HomeSummary> {
         return database.changes.map {
-            val rows = dao.getCategoryTotals(type)
+            val (from, to) = DateUtils.currentMonthRange()
+            val income = dao.sumByType(TransactionType.INCOME, from, to)
+            val expense = dao.sumByType(TransactionType.EXPENSE, from, to)
+            HomeSummary(
+                totalBalance = income - expense,
+                totalIncome = income,
+                totalExpense = expense,
+                recentTransactions = emptyList()
+            )
+        }.flowOn(Dispatchers.IO)
+    }
+
+    fun getCategoryTotals(type: TransactionType, monthOnly: Boolean = false): Flow<List<CategoryTotal>> {
+        return database.changes.map {
+            val rows = if (monthOnly) {
+                val (from, to) = DateUtils.currentMonthRange()
+                dao.getCategoryTotals(type, from, to)
+            } else {
+                dao.getCategoryTotals(type)
+            }
             val totalSum = rows.sumOf { it.totalAmount }
             if (totalSum == 0.0) {
                 emptyList<CategoryTotal>()

@@ -25,6 +25,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.chitieu.data.local.entity.TransactionType
 import com.example.chitieu.data.repository.GoogleSignInHelper
+import com.example.chitieu.di.AppModule
 import kotlinx.coroutines.launch
 import com.example.chitieu.ui.budget.BudgetScreen
 import com.example.chitieu.ui.budget.BudgetViewModel
@@ -82,8 +84,14 @@ fun AppNavGraph() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    val user = currentUser
+
+    LaunchedEffect(user?.id) {
+        user?.id?.let { AppModule.dataRepository.ensureUserData(it) }
+    }
+
     ChitieuTheme(darkTheme = isDarkMode) {
-        if (currentUser == null) {
+        if (user == null) {
             if (showRegister) {
                 RegisterScreen(
                     errorMessage = authError,
@@ -110,6 +118,9 @@ fun AppNavGraph() {
             }
         } else {
             MainAppShell(
+                userId = user.id,
+                userName = user.fullName,
+                userEmail = user.email,
                 settingsViewModel = settingsViewModel,
                 onLogout = {
                     authViewModel.logout()
@@ -123,18 +134,21 @@ fun AppNavGraph() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainAppShell(
+    userId: String,
+    userName: String,
+    userEmail: String,
     settingsViewModel: SettingsViewModel,
     onLogout: () -> Unit
 ) {
     var currentScreen by remember { mutableStateOf<Screen>(Screen.Home) }
     var showCategories by remember { mutableStateOf(false) }
 
-    val homeViewModel: HomeViewModel = viewModel()
-    val transactionViewModel: TransactionViewModel = viewModel()
-    val categoryViewModel: CategoryViewModel = viewModel()
-    val budgetViewModel: BudgetViewModel = viewModel()
-    val reportViewModel: ReportViewModel = viewModel()
-    val quickEntryViewModel: QuickEntryViewModel = viewModel()
+    val homeViewModel: HomeViewModel = viewModel(key = "home_$userId")
+    val transactionViewModel: TransactionViewModel = viewModel(key = "transaction_$userId")
+    val categoryViewModel: CategoryViewModel = viewModel(key = "category_$userId")
+    val budgetViewModel: BudgetViewModel = viewModel(key = "budget_$userId")
+    val reportViewModel: ReportViewModel = viewModel(key = "report_$userId")
+    val quickEntryViewModel: QuickEntryViewModel = viewModel(key = "quickEntry_$userId")
     var quickDraft by remember { mutableStateOf<QuickEntryPreview?>(null) }
 
     val categories by transactionViewModel.categories.collectAsState()
@@ -283,6 +297,8 @@ fun MainAppShell(
                     Screen.Report -> ReportScreen(viewModel = reportViewModel)
                     Screen.Settings -> SettingsScreen(
                         viewModel = settingsViewModel,
+                        userName = userName,
+                        userEmail = userEmail,
                         onOpenCategories = { showCategories = true },
                         onLogout = onLogout
                     )

@@ -56,6 +56,8 @@ class SettingsViewModel : ViewModel() {
         dataRepo.resetToDefaultData()
     }
 
+    private fun csv(value: String) = "\"" + value.replace("\"", "\"\"") + "\""
+
     fun exportDataCsv(context: Context) {
         viewModelScope.launch {
             try {
@@ -65,7 +67,7 @@ class SettingsViewModel : ViewModel() {
 
                 transactions.forEach { tx ->
                     val dateStr = DateUtils.formatDate(tx.dateMillis)
-                    csvBuilder.append("${tx.id},\"${tx.title}\",${tx.amount},${tx.type},\"${tx.categoryName}\",\"$dateStr\",\"${tx.note}\"\n")
+                    csvBuilder.append("${tx.id},${csv(tx.title)},${tx.amount.toLong()},${tx.type},${csv(tx.categoryName)},${csv(dateStr)},${csv(tx.note)}\n")
                 }
 
                 val sendIntent = Intent().apply {

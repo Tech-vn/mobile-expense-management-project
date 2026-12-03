@@ -69,10 +69,20 @@ import com.example.chitieu.ui.theme.TextSecondary
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    userName: String,
+    userEmail: String,
     onOpenCategories: () -> Unit,
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
+    val displayName = userName.ifBlank { userEmail.substringBefore("@") }
+    val initials = displayName.trim().split(" ").filter { it.isNotEmpty() }.let { words ->
+        when {
+            words.isEmpty() -> "?"
+            words.size == 1 -> words.first().first().uppercase()
+            else -> words.first().first().uppercase() + words.last().first().uppercase()
+        }
+    }
     val darkModeEnabled by viewModel.darkModeEnabled.collectAsState()
     val dailyReminderEnabled by viewModel.dailyReminderEnabled.collectAsState()
     val securityPinEnabled by viewModel.securityPinEnabled.collectAsState()
@@ -223,7 +233,7 @@ fun SettingsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "NV",
+                        text = initials,
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
@@ -234,12 +244,12 @@ fun SettingsScreen(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Nguyễn Văn A",
+                        text = displayName,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     )
                     Text(
-                        text = "user.chitieu@gmail.com",
+                        text = userEmail,
                         color = TextSecondary,
                         fontSize = 12.sp
                     )

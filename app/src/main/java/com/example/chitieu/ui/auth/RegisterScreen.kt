@@ -56,7 +56,7 @@ fun RegisterScreen(
     val canSubmit = fullName.isNotBlank() && email.isNotBlank() &&
         passwordValid && confirmPassword == password && agreed
 
-    Scaffold(containerColor = Color.White) { paddingValues ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -172,7 +172,7 @@ fun RegisterScreen(
                         withStyle(linkStyle) { append("Điều khoản sử dụng") }
                         append(" và ")
                         withStyle(linkStyle) { append("Chính sách bảo mật") }
-                        append(" của Ví An.")
+                        append(" của Ví Thông Minh.")
                     },
                     color = TextSecondary,
                     fontSize = 14.sp
@@ -268,8 +268,8 @@ private fun RegisterField(
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = PrimaryColor,
             unfocusedBorderColor = OutlineColor,
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent
         )
     )
 }

@@ -20,12 +20,12 @@ class ReportViewModel : ViewModel() {
     private val _selectedType = MutableStateFlow(TransactionType.EXPENSE)
     val selectedType: StateFlow<TransactionType> = _selectedType
 
-    val summary: StateFlow<HomeSummary> = transactionRepo.getHomeSummary()
+    val summary: StateFlow<HomeSummary> = transactionRepo.getMonthSummary()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeSummary(0.0, 0.0, 0.0, emptyList()))
 
     val categoryTotals: StateFlow<List<CategoryTotal>> = _selectedType
         .flatMapLatest { type ->
-            transactionRepo.getCategoryTotals(type)
+            transactionRepo.getCategoryTotals(type, monthOnly = true)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

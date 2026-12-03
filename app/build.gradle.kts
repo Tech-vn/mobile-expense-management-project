@@ -20,9 +20,19 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("demo") {
+            storeFile = file("demo.jks")
+            storePassword = "chitieu123"
+            keyAlias = "demo"
+            keyPassword = "chitieu123"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("demo")
         }
     }
 

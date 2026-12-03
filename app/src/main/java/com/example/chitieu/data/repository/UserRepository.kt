@@ -15,6 +15,8 @@ class UserRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance()
 
     fun currentUser(): UserEntity? = auth.currentUser?.toEntity()
 
+    fun currentUserId(): String = auth.currentUser?.uid.orEmpty()
+
     fun logout() {
         auth.signOut()
     }

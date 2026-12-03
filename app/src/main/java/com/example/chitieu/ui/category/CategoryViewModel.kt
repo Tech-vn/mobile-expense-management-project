@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 class CategoryViewModel : ViewModel() {
@@ -23,6 +24,10 @@ class CategoryViewModel : ViewModel() {
     ) { list, type ->
         list.filter { it.type == type }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val typeCounts: StateFlow<Map<TransactionType, Int>> = categoryRepo.categories
+        .map { list -> list.groupingBy { it.type }.eachCount() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     fun setSelectedType(type: TransactionType) {
         _selectedType.value = type
